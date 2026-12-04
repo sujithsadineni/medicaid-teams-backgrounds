@@ -34,7 +34,8 @@ GitHub Pages serves the `gh-pages` branch, which holds the built `dist/` folder:
 
 ```bash
 npm run build && cd dist && touch .nojekyll && git init -q -b gh-pages && git add -A && git commit -qm "Deploy" \
-  && git push -f https://github.com/sujithsadineni/medicaid-teams-backgrounds.git gh-pages && cd ..
+  && git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -f https://github.com/sujithsadineni/medicaid-teams-backgrounds.git gh-pages \
+  && rm -rf .git && cd ..
 ```
 
 ## Notes
