@@ -1,6 +1,6 @@
-/* v2 layout: navbar + preview + filmstrip, settings panel on the right (70/30). v1 styles kept in index-v1.css. */
+/* Navbar + preview + filmstrip, settings panel on the right (70/30). Stacks below 1000px. */
 :root {
-  --bg: #f5f5f7; --card: #fff; --text: #1d1d1f; --muted: #6e6e73; --faint: #86868b;
+  --bg: #f5f5f7; --card: #fff; --text: #1d1d1f; --muted: #6e6e73; --faint: #6e6e73;
   --hair: rgba(0, 0, 0, .08); --edge: rgba(0, 0, 0, .14); --fill: #e8e8ed; --thumb: #fff;
   --accent: #0071e3; --on: #34c759; --stage: #1c1c1e;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -11,7 +11,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e; --card: #2c2c2e; --text: #f5f5f7; --muted: #a1a1a6; --faint: #8e8e93;
+    --bg: #1c1c1e; --card: #2c2c2e; --text: #f5f5f7; --muted: #a1a1a6; --faint: #98989d;
     --hair: rgba(255, 255, 255, .08); --edge: rgba(255, 255, 255, .16); --fill: #3a3a3c; --thumb: #636366;
     --accent: #0a84ff; --on: #30d158; --stage: #000;
   }
@@ -28,8 +28,8 @@ label:has(> input[type=radio]:focus-visible) { outline: 3px solid color-mix(in s
 input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
 
 /* ---- Shell: one screen, no page scroll on desktop ---- */
-.app { height: 100vh; display: grid; grid-template: 52px minmax(0, 1fr) / 7fr 3fr; grid-template-areas: 'nav nav' 'work side'; }
-.nav { grid-area: nav; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 24px; background: color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter: blur(20px) saturate(180%); border-bottom: .5px solid var(--edge); position: relative; z-index: 1; }
+.app { height: 100vh; height: 100dvh; display: grid; grid-template: 52px minmax(0, 1fr) / 7fr 3fr; grid-template-areas: 'nav nav' 'work side'; }
+.nav { grid-area: nav; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 24px; background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border-bottom: .5px solid var(--edge); position: relative; z-index: 1; }
 .nav h1 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
 .work { grid-area: work; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px 12px 20px 24px; }
 .inspector { grid-area: side; min-height: 0; margin: 20px 24px 20px 12px; display: flex; flex-direction: column; background: var(--card); border-radius: 14px; box-shadow: 0 0 0 .5px var(--hair), 0 1px 3px rgba(0, 0, 0, .04); min-width: 300px; }
@@ -75,11 +75,13 @@ input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
 .controls .seg { display: inline-flex; margin-left: auto; }
 
 /* ---- Filmstrip ---- */
-.film { display: flex; gap: 12px; justify-content: center; overflow-x: auto; padding: 4px 4px 2px; flex: none; }
-.frame { position: relative; width: 128px; flex: none; display: grid; gap: 6px; cursor: pointer; }
+.film { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 2px; flex: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.film > :first-child { margin-left: auto; }
+.film > :last-child { margin-right: auto; }
+.frame { position: relative; width: 128px; flex: none; scroll-snap-align: start; display: grid; gap: 6px; cursor: pointer; }
 .frame .thumb { aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; background: var(--stage); box-shadow: 0 0 0 .5px var(--edge); transition: box-shadow 150ms var(--ease), transform 150ms var(--ease); }
 .frame .thumb img { width: 100%; height: 100%; display: block; }
-.frame:hover .thumb { transform: translateY(-2px); }
+@media (hover: hover) { .frame:hover .thumb { transform: translateY(-2px); } .dl button:hover { filter: brightness(1.06); } }
 .frame:active .thumb { transform: scale(.97); }
 .frame.on .thumb { box-shadow: 0 0 0 2px var(--accent); }
 .frame-name { font-size: 11px; font-weight: 500; text-align: center; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -133,7 +135,6 @@ input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
 .dl button { font: inherit; font-weight: 500; height: 44px; border-radius: 10px; border: 0; cursor: pointer; transition: transform 100ms ease-out, filter 150ms; }
 .dl button.primary { flex: 1; background: var(--accent); color: #fff; font-size: 15px; }
 .dl button.small { width: 56px; background: var(--fill); color: var(--text); }
-.dl button:hover { filter: brightness(1.06); }
 .dl button:active { transform: scale(.97); }
 .dl button:disabled { opacity: .6; cursor: progress; }
 details summary { cursor: pointer; font-size: 12px; font-weight: 500; color: var(--accent); }
@@ -148,8 +149,42 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 500; color: var
   .work { padding: 16px; }
   .stage { container-type: inline-size; }
   .stage .tile, .stage .grid { width: 100%; }
-  .film { justify-content: flex-start; }
   .inspector { margin: 0 16px 24px; min-width: 0; }
+}
+/* Short laptop screens (e.g. 1280×800): tighten the panel so it fits without scrolling. */
+@media (min-width: 1001px) and (max-height: 880px) {
+  .work { padding-top: 14px; padding-bottom: 14px; gap: 12px; }
+  .inspector { margin-top: 14px; margin-bottom: 14px; }
+  .inspector section { padding: 10px 0; gap: 8px; }
+  .dl { padding: 12px 20px; gap: 6px; }
+  .dl button { height: 40px; }
+  .file { display: none; }
+}
+/* Phones: Teams shows a 2×2 gallery, not 3×3. */
+@media (max-width: 600px) {
+  .stage .grid { grid-template-columns: repeat(2, 1fr); }
+  .grid .tile:nth-child(n + 5) { display: none; }
+  .controls { gap: 10px; }
+  .name-input { flex-basis: 100%; max-width: none; order: 1; }
+}
+/* Touch screens: 40–44px targets (Apple HIG), 16px inputs so iOS doesn't zoom on focus. */
+@media (pointer: coarse) {
+  .segmented label, .seg label { padding: 10px 12px; }
+  .swatch { width: 38px; height: 38px; }
+  .swatch .dot { width: 30px; height: 30px; }
+  .swatches { gap: 6px; }
+  .team-btn, .name-input input { font-size: 16px; }
+  .team-btn { padding: 11px 40px 11px 12px; }
+  .team-opt { padding: 12px 10px; }
+  .check input { width: 22px; height: 22px; }
+  .switch { width: 51px; height: 31px; border-radius: 16px; }
+  .switch i { width: 27px; height: 27px; }
+  .switch[aria-checked=true] i { transform: translateX(20px); }
+  .shuffle { height: 40px; }
+  .dl button { height: 48px; }
+  .dl button.small { width: 64px; }
+  .frame { width: 144px; }
+  details summary { padding: 8px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .team-list { animation: none; }
