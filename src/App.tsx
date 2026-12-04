@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { render, type Assets } from './designs'
-import { familyById, type Family, type Variant } from './designs/families'
+import { familyById, familyOfDesign, type Family, type Variant } from './designs/families'
 import { STAR_COLOURS, type Dept, type Labels } from './designs/shared'
 import { themeById } from './config/theme'
 import { highlightOf, projectById } from './config/projects'
@@ -18,7 +18,8 @@ const pick = (f: Family, id: string | null) => f.variants.find((v) => v.id === i
 const one = <T extends string>(v: string | null, ok: readonly T[], d: T) => (ok.includes(v as T) ? (v as T) : d)
 
 export default function App() {
-  const [family, setFamily] = useState(() => familyById(params.get('family')))
+  // ?family= is only read for old links; new links carry just ?design=.
+  const [family, setFamily] = useState(() => familyOfDesign(params.get('design')) ?? familyById(params.get('family')))
   const [variant, setVariant] = useState<Variant | null>(() => pick(family, params.get('design')))
   const [s, setS] = useState<Settings>(() => ({
     project: projectById(params.get('project') ?? 'pcdu'),
@@ -46,17 +47,23 @@ export default function App() {
     [theme, s, labelsApply],
   )
 
-  // Shareable state: ?family=constellation&design=constellation-v2&project=pcdu&theme=aurora&dept=below…
+  // Shareable link with only what differs from the defaults (Gold Constellation, PCDU, Midnight Gold).
   useEffect(() => {
     if (RAW) return
-    const p = new URLSearchParams({ family: family.id, design: variant?.id ?? '', project: s.project.id, theme: themeId })
+    const p = new URLSearchParams()
+    const home = familyById(null)
+    if (variant && variant.id !== home.variants[0].id) p.set('design', variant.id)
+    else if (!variant && family.id !== home.id) p.set('family', family.id)
+    if (s.project.id !== 'pcdu') p.set('project', s.project.id)
+    if (themeId !== 'midnight-gold') p.set('theme', themeId)
     if (themeId === 'custom') p.set('color', custom.slice(1))
     if (!s.pill) p.set('pill', '0')
     if (s.dept !== 'above') p.set('dept', s.dept)
     if (s.star !== 'auto') p.set('star', s.star)
     if (s.labels !== 'all') p.set('labels', s.labels)
     if (!s.glow) p.set('glow', '0')
-    history.replaceState(null, '', `?${p}`)
+    const q = p.toString()
+    history.replaceState(null, '', q ? `?${q}` : location.pathname)
   }, [family, variant, s, themeId, custom])
 
   const svgs = useMemo(

@@ -43,3 +43,5 @@ export const FAMILIES: Family[] = [
 ]
 
 export const familyById = (id: string | null) => FAMILIES.find((f) => f.id === id) ?? FAMILIES[1]
+/** Version ids are unique across families, so the version alone tells us the family. */
+export const familyOfDesign = (id: string | null) => FAMILIES.find((f) => f.variants.some((v) => v.id === id))
