@@ -1,0 +1,103 @@
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { render, type Assets } from './designs'
+import { familyById, type Family, type Variant } from './designs/families'
+import { STAR_COLOURS, type Dept, type Labels } from './designs/shared'
+import { themeById } from './config/theme'
+import { highlightOf, projectById } from './config/projects'
+import { exportPng, loadAssets, svgUrl } from './render/exportPng'
+import { FamilyTabs } from './components/FamilyTabs'
+import { Filmstrip } from './components/Filmstrip'
+import { Inspector, type Settings, type Star } from './components/Inspector'
+import { TeamsPreview } from './components/TeamsPreview'
+
+const params = new URLSearchParams(location.search)
+/** ?render=1 shows only the 1920×1080 background, for screenshots and CI. */
+const RAW = params.has('render')
+
+const pick = (f: Family, id: string | null) => f.variants.find((v) => v.id === id) ?? f.variants[0] ?? null
+const one = <T extends string>(v: string | null, ok: readonly T[], d: T) => (ok.includes(v as T) ? (v as T) : d)
+
+export default function App() {
+  const [family, setFamily] = useState(() => familyById(params.get('family')))
+  const [variant, setVariant] = useState<Variant | null>(() => pick(family, params.get('design')))
+  const [s, setS] = useState<Settings>(() => ({
+    project: projectById(params.get('project') ?? 'pcdu'),
+    pill: params.get('pill') !== '0',
+    dept: one<Dept>(params.get('dept'), ['above', 'below', 'off'], 'above'),
+    star: one<Star>(params.get('star'), ['auto', 'gold', 'cyan', 'white'], 'auto'),
+    labels: one<Labels>(params.get('labels'), ['all', 'mine', 'none'], 'all'),
+    glow: params.get('glow') !== '0',
+  }))
+  const set = (p: Partial<Settings>) => setS((o) => ({ ...o, ...p }))
+  const [themeId, setThemeId] = useState(params.get('theme') ?? 'midnight-gold')
+  const [custom, setCustom] = useState('#' + (params.get('color') ?? '1a2a55'))
+  const [assets, setAssets] = useState<Assets | null>(null)
+  const [loadErr, setLoadErr] = useState('')
+
+  useEffect(() => { loadAssets().then(setAssets, () => setLoadErr('Could not load the seal or fonts. Check your connection and reload.')) }, [])
+
+  // Neural versions draw names inside their pills, so the label setting doesn't apply there.
+  const labelsApply = family.id !== 'neural'
+  // Deferred so dragging the custom colour picker never blocks the input.
+  const base = useMemo(() => themeById(themeId, custom), [themeId, custom])
+  const theme = useDeferredValue(useMemo(() => (s.star === 'auto' ? base : { ...base, ...STAR_COLOURS[s.star] }), [base, s.star]))
+  const opts = useMemo(
+    () => ({ highlight: highlightOf(s.project), theme, dept: s.dept, pill: s.pill, labels: labelsApply ? s.labels : 'all' as const, glow: s.glow }),
+    [theme, s, labelsApply],
+  )
+
+  // Shareable state: ?family=constellation&design=constellation-v2&project=pcdu&theme=aurora&dept=below…
+  useEffect(() => {
+    if (RAW) return
+    const p = new URLSearchParams({ family: family.id, design: variant?.id ?? '', project: s.project.id, theme: themeId })
+    if (themeId === 'custom') p.set('color', custom.slice(1))
+    if (!s.pill) p.set('pill', '0')
+    if (s.dept !== 'above') p.set('dept', s.dept)
+    if (s.star !== 'auto') p.set('star', s.star)
+    if (s.labels !== 'all') p.set('labels', s.labels)
+    if (!s.glow) p.set('glow', '0')
+    history.replaceState(null, '', `?${p}`)
+  }, [family, variant, s, themeId, custom])
+
+  const svgs = useMemo(
+    () => (assets ? Object.fromEntries(family.variants.map((v) => [v.id, render(v, opts, assets)])) : {}),
+    [assets, opts, family],
+  )
+  const urls = useMemo(() => Object.fromEntries(Object.entries(svgs).map(([k, v]) => [k, svgUrl(v)])), [svgs])
+  useEffect(() => () => Object.values(urls).forEach(URL.revokeObjectURL), [urls])
+
+  // Gallery tiles: the same version and settings, highlighted for someone else's team.
+  const renderFor = useCallback(
+    (team: string) => (variant && assets ? svgUrl(render(variant, { ...opts, highlight: team }, assets)) : undefined),
+    [variant, assets, opts],
+  )
+
+  const chooseFamily = (f: Family) => { setFamily(f); setVariant(pick(f, null)) }
+  const chooseCustom = (hex: string) => { setCustom(hex); setThemeId('custom') }
+
+  const team = opts.highlight ? ` - ${opts.highlight.replace('/', '-')}` : ''
+  const filename = variant ? `Medicaid IT - ${variant.name} - ${theme.name}${team}.png` : ''
+  const alt = variant ? `${variant.name} background in ${theme.name}` : ''
+
+  if (RAW) return variant && urls[variant.id] ? <img id="raw" src={urls[variant.id]} alt={alt} width={1920} height={1080} /> : null
+
+  return (
+    <div className="app">
+      <header className="nav">
+        <h1>Medicaid IT Teams Backgrounds</h1>
+        <FamilyTabs value={family} onChange={chooseFamily} />
+        <span />
+      </header>
+      <main className="work">
+        {loadErr && <p role="alert" className="error">{loadErr}</p>}
+        {variant && <TeamsPreview url={urls[variant.id]} alt={alt} renderFor={renderFor} />}
+        <Filmstrip family={family} value={variant} onChange={setVariant} urls={urls} />
+      </main>
+      <Inspector
+        s={s} set={set} theme={theme} custom={custom} onTheme={setThemeId} onCustom={chooseCustom}
+        labelsApply={labelsApply} filename={filename}
+        onDownload={(k) => (variant ? exportPng(svgs[variant.id], k, filename) : Promise.resolve())}
+      />
+    </div>
+  )
+}
