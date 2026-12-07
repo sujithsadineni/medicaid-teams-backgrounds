@@ -2,16 +2,31 @@
 import { THEME, type Theme } from '../config/theme'
 
 export type Dept = 'above' | 'below' | 'off'
-export type Labels = 'all' | 'mine' | 'none'
+export type Labels = 'all' | 'none'
+/** Colour choices for the team name and the title's side line, all ≥ 7:1 on the dark themes. */
+export const ACCENTS = { purple: '#c4b5fd', white: '#ffffff', gold: '#ffd36b', sky: '#7fdcff' } as const
+export const ACCENT: string = ACCENTS.purple
+
+/** Team name centred under the title. cx = title block centre, top = where the old pill started, base = font size at scale 1. */
+export const teamText = (cx: number, top: number, s: string, base: number, scale = 1, fill = ACCENT) => {
+  const fs = Math.round(base * scale)
+  return `<text x="${cx}" y="${top + Math.round(fs * 0.95)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${fill}" letter-spacing="1" filter="url(#ts)">${esc(s)}</text>`
+}
 export type RenderOpts = {
   highlight: string | null; theme?: Theme
+  /** Team name for the ★ pill. Separate from highlight, which the app leaves null so every team's star looks the same. */
+  team?: string | null
+  /** Team name size, 1 = default. */
+  teamScale?: number
+  /** Colour of the team name and the title's side line. Default ACCENT. */
+  accent?: string
   /** Department line above or below the title, or hidden. Default above (kit §3b). */
   dept?: Dept
   /** Show the ★ team pill under the title. Default true. */
   pill?: boolean
-  /** Which system names to draw: all, only the highlighted one, or none. */
+  /** Which system names to draw: all or none. */
   labels?: Labels
-  /** Soft light around the stars/nodes (halos, blooms, the highlight glow). Default true. */
+  /** Soft light around the stars/nodes (halos, blooms, the highlight glow). Default true here; the app starts with it off. */
   glow?: boolean
 }
 
@@ -22,12 +37,6 @@ export const glowCss = (on = true) => on ? '' :
 /** Hides labels via CSS: every design draws system names with class lb and the highlighted one with hl. */
 export const labelCss = (l: Labels = 'all') => (l === 'all' ? '' : '.lb{display:none}') + (l === 'none' ? '.hl{display:none}' : '')
 
-/** Star colour presets for the highlighted system. */
-export const STAR_COLOURS = {
-  gold: { highlight: '#ffd36b', core: '#fff6d8', pillText: '#ffe9a8' },
-  cyan: { highlight: '#46e6ff', core: '#eafcff', pillText: '#c9f8ff' },
-  white: { highlight: '#ffffff', core: '#ffffff', pillText: '#ffffff' },
-} as const
 /** Embedded assets (data URLs) so the SVG works inside <img> and on a canvas. */
 export type Assets = { seal: string; inter500?: string; inter600: string; inter800: string }
 
@@ -86,16 +95,12 @@ export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 const sb = (x: number, y: number, gap: number) => `<text class="sb"><tspan x="${x}" y="${y}">NC Department of Health</tspan><tspan x="${x}" y="${y + gap}">and Human Services</tspan></text>`
 
-export function chrome(hl: string | null, t: Theme, seal: string, dept: Dept = 'above') {
-  const C = t.highlight
-  const pill = hl
-    ? `<g transform="translate(172 ${dept === 'above' ? 426 : dept === 'below' ? 436 : 366})"><rect width="${hl.length * 28 + 108}" height="74" rx="37" fill="${C}" fill-opacity=".12" stroke="${C}" stroke-width="2.5"/>
-<path d="M38 16 l5 13.4 14 .6 -11 8.7 3.8 13.7 -11.8 -7.8 -11.8 7.8 3.8 -13.7 -11 -8.7 14 -.6z" fill="${C}"/><text x="70" y="51" class="pj">${esc(hl)}</text></g>`
-    : ''
+export function chrome(hl: string | null, t: Theme, seal: string, dept: Dept = 'above', scale?: number, accent = ACCENT) {
+  const pill = hl ? teamText(357, dept === 'above' ? 426 : dept === 'below' ? 436 : 366, hl, 40, scale, accent) : ''
   // Title block: department above (kit §3b), below the title, or hidden. Title moves up when the line isn't above it.
   const ty = dept === 'above' ? 224 : 164
   return `${dept === 'above' ? sb(172, 100, 32) : ''}
-<rect x="138" y="${ty - 64}" width="6" height="236" rx="3" fill="url(#bar)"/>
+<rect x="138" y="${ty - 64}" width="6" height="236" rx="3" fill="${accent}"/>
 <text class="tt" filter="url(#ts)"><tspan x="170" y="${ty}">Medicaid</tspan><tspan x="170" y="${ty + 74}">Information</tspan><tspan x="170" y="${ty + 148}">Technology</tspan></text>
 ${dept === 'below' ? sb(172, 372, 32) : ''}${pill}
 <circle cx="1690" cy="855" r="190" fill="url(#sg)"/><circle cx="1690" cy="855" r="152" fill="none" stroke="${t.seal}" stroke-opacity=".45" stroke-width="2.5"/>
@@ -163,7 +168,6 @@ text{font-family:InterBG,Inter,sans-serif}
 .lb{font-weight:600;font-size:24px;fill:${t.label};letter-spacing:.3px;filter:url(#ts)}
 .hl{font-weight:800;font-size:38px;fill:${C};letter-spacing:.5px;filter:url(#ts)}
 .tt{font-weight:800;font-size:66px;fill:#fff;letter-spacing:-1px}
-.sb{font-weight:600;font-size:25px;fill:${t.dept};letter-spacing:.3px}
-.pj{font-weight:800;font-size:40px;fill:${t.pillText};letter-spacing:1px}${labelCss(opts.labels)}${glowCss(opts.glow)}`
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><style>${css}</style><defs>${defs(C, t)}</defs><rect width="1920" height="1080" fill="url(#bg)"/><rect width="1920" height="1080" fill="url(#bg2)"/>${body}${chrome(opts.pill === false ? null : opts.highlight, t, a.seal, opts.dept)}</svg>`
+.sb{font-weight:600;font-size:25px;fill:${t.dept};letter-spacing:.3px}${labelCss(opts.labels)}${glowCss(opts.glow)}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><style>${css}</style><defs>${defs(C, t)}</defs><rect width="1920" height="1080" fill="url(#bg)"/><rect width="1920" height="1080" fill="url(#bg2)"/>${body}${chrome(opts.pill === false ? null : opts.team ?? null, t, a.seal, opts.dept, opts.teamScale, opts.accent)}</svg>`
 }

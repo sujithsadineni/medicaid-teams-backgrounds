@@ -1,13 +1,13 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { render, type Assets } from './designs'
 import { familyById, familyOfDesign, type Family, type Variant } from './designs/families'
-import { STAR_COLOURS, type Dept, type Labels } from './designs/shared'
+import { FamilyTabs } from './components/FamilyTabs'
+import { ACCENTS, type Dept, type Labels } from './designs/shared'
 import { themeById } from './config/theme'
 import { highlightOf, projectById } from './config/projects'
 import { exportPng, loadAssets, svgUrl } from './render/exportPng'
-import { FamilyTabs } from './components/FamilyTabs'
 import { Filmstrip } from './components/Filmstrip'
-import { Inspector, type Settings, type Star } from './components/Inspector'
+import { Inspector, type Accent, type Settings } from './components/Inspector'
 import { TeamsPreview } from './components/TeamsPreview'
 
 const params = new URLSearchParams(location.search)
@@ -25,9 +25,11 @@ export default function App() {
     project: projectById(params.get('project') ?? 'pcdu'),
     pill: params.get('pill') !== '0',
     dept: one<Dept>(params.get('dept'), ['above', 'below', 'off'], 'above'),
-    star: one<Star>(params.get('star'), ['auto', 'gold', 'cyan', 'white'], 'auto'),
-    labels: one<Labels>(params.get('labels'), ['all', 'mine', 'none'], 'all'),
-    glow: params.get('glow') !== '0',
+    accent: one<Accent>(params.get('accent'), ['purple', 'white', 'gold', 'sky', 'custom'], 'purple'),
+    accentCustom: '#' + (params.get('acolor') ?? 'ff9ad5'),
+    labels: one<Labels>(params.get('labels'), ['all', 'none'], 'all'),
+    glow: params.get('glow') === '1',
+    teamScale: Math.min(1.75, Math.max(0.75, Number(params.get('size')) || 1)),
   }))
   const set = (p: Partial<Settings>) => setS((o) => ({ ...o, ...p }))
   const [themeId, setThemeId] = useState(params.get('theme') ?? 'midnight-gold')
@@ -41,10 +43,11 @@ export default function App() {
   const labelsApply = family.id !== 'neural'
   // Deferred so dragging the custom colour picker never blocks the input.
   const base = useMemo(() => themeById(themeId, custom), [themeId, custom])
-  const theme = useDeferredValue(useMemo(() => (s.star === 'auto' ? base : { ...base, ...STAR_COLOURS[s.star] }), [base, s.star]))
+  const theme = useDeferredValue(base)
+  const accent = s.accent === 'custom' ? s.accentCustom : ACCENTS[s.accent]
   const opts = useMemo(
-    () => ({ highlight: highlightOf(s.project), theme, dept: s.dept, pill: s.pill, labels: labelsApply ? s.labels : 'all' as const, glow: s.glow }),
-    [theme, s, labelsApply],
+    () => ({ highlight: null, team: highlightOf(s.project), theme, dept: s.dept, pill: s.pill, teamScale: s.teamScale, accent, labels: labelsApply ? s.labels : 'all' as const, glow: s.glow }),
+    [theme, s, labelsApply, accent],
   )
 
   // Shareable link with only what differs from the defaults (Gold Constellation, PCDU, Midnight Gold).
@@ -59,9 +62,11 @@ export default function App() {
     if (themeId === 'custom') p.set('color', custom.slice(1))
     if (!s.pill) p.set('pill', '0')
     if (s.dept !== 'above') p.set('dept', s.dept)
-    if (s.star !== 'auto') p.set('star', s.star)
+    if (s.accent !== 'purple') p.set('accent', s.accent)
+    if (s.accent === 'custom') p.set('acolor', s.accentCustom.slice(1))
     if (s.labels !== 'all') p.set('labels', s.labels)
-    if (!s.glow) p.set('glow', '0')
+    if (s.glow) p.set('glow', '1')
+    if (s.teamScale !== 1) p.set('size', String(s.teamScale))
     const q = p.toString()
     history.replaceState(null, '', q ? `?${q}` : location.pathname)
   }, [family, variant, s, themeId, custom])
@@ -73,16 +78,16 @@ export default function App() {
   const urls = useMemo(() => Object.fromEntries(Object.entries(svgs).map(([k, v]) => [k, svgUrl(v)])), [svgs])
   useEffect(() => () => Object.values(urls).forEach(URL.revokeObjectURL), [urls])
 
-  // Gallery tiles: the same version and settings, highlighted for someone else's team.
+  // Gallery tiles: the same version and settings, with someone else's team in the pill.
   const renderFor = useCallback(
-    (team: string) => (variant && assets ? svgUrl(render(variant, { ...opts, highlight: team }, assets)) : undefined),
+    (team: string) => (variant && assets ? svgUrl(render(variant, { ...opts, team }, assets)) : undefined),
     [variant, assets, opts],
   )
 
   const chooseFamily = (f: Family) => { setFamily(f); setVariant(pick(f, null)) }
   const chooseCustom = (hex: string) => { setCustom(hex); setThemeId('custom') }
 
-  const team = opts.highlight ? ` - ${opts.highlight.replace('/', '-')}` : ''
+  const team = opts.team ? ` - ${opts.team.replace('/', '-')}` : ''
   const filename = variant ? `Medicaid IT - ${variant.name} - ${theme.name}${team}.png` : ''
   const alt = variant ? `${variant.name} background in ${theme.name}` : ''
 
@@ -103,7 +108,7 @@ export default function App() {
       <Inspector
         s={s} set={set} theme={theme} custom={custom} onTheme={setThemeId} onCustom={chooseCustom}
         labelsApply={labelsApply} filename={filename}
-        onDownload={(k) => (variant ? exportPng(svgs[variant.id], k, filename) : Promise.resolve())}
+        onDownload={(k) => (variant ? exportPng(svgs[variant.id], k, k === 2 ? filename.replace(/\.png$/, ' - 4K.png') : filename) : Promise.resolve())}
       />
     </div>
   )

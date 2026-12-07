@@ -86,7 +86,7 @@ const links = (hx: number, hy: number, pts: [number, number][], t: Theme, hot: b
 /** System chips under the title (#09/#11). Moved up from the bottom-left, where Teams puts the name card. */
 function chips(t: Theme, o0: RenderOpts) {
   // Start below whatever the title block ends with (pill, department line or title), see chrome() in shared.ts.
-  const dept = o0.dept ?? 'above', pill = o0.highlight && o0.pill !== false
+  const dept = o0.dept ?? 'above', pill = o0.team && o0.pill !== false
   const end = pill ? { above: 500, below: 510, off: 440 }[dept] : { above: 404, below: 420, off: 340 }[dept]
   const names = ['PCDU', 'MES', 'NCAnalytics', 'HCBS', 'IO', 'EPS', 'MIS', 'PDM/CVO']
   let o = `<text x="172" y="${end + 48}" font-size="18" font-weight="600" letter-spacing="3" fill="${t.dept}">SYSTEMS</text>`

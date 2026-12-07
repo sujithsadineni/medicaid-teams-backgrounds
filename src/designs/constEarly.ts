@@ -2,7 +2,7 @@
 // It is drawn in the Midnight Gold base colours (their near-identical originals
 // normalised to those hex codes) so the theme swatches recolour them like v2.
 import { THEME } from '../config/theme'
-import { esc, glowCss, labelCss, rng, type Assets, type RenderOpts } from './shared'
+import { esc, glowCss, teamText, labelCss, rng, type Assets, type RenderOpts } from './shared'
 import { fontCss, recolour, v2Text } from './constV2'
 
 const LB = '.lb{font-weight:600;font-size:23px;fill:#fff;letter-spacing:.3px;filter:url(#ts)}.tt{font-weight:800;font-size:66px;fill:#fff;letter-spacing:-1px}.sb{font-weight:500;font-size:22px;fill:#a9cdf2}'
@@ -23,8 +23,8 @@ const STARS = Array.from({ length: 260 }, () => {
   return `<circle cx="${Math.round(x)}" cy="${Math.round(y)}" r="${rad}" fill="#cfe9ff" opacity="${o.toFixed(2)}"/>`
 }).join('')
 
-export function constRebuiltFull({ highlight: HL, theme = THEME, dept, pill: showPill = true, labels, glow }: RenderOpts, a: Assets) {
-  const T = v2Text(dept)
+export function constRebuiltFull({ highlight: HL, theme = THEME, dept, pill: showPill = true, labels, glow, team, teamScale, accent }: RenderOpts, a: Assets) {
+  const T = v2Text(dept, accent)
   const h = NODES.findIndex((n) => n[0] === HL)
   const tw = ([[760, 40], [1330, 280], [1880, 250], [1480, 470], [1610, 30], [905, 290]] as const)
     .map(([x, y]) => `<g opacity=".55"><path d="M${x - 7} ${y}H${x + 7}M${x} ${y - 7}V${y + 7}" stroke="#e6f6ff" stroke-width="1" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/></g>`).join('')
@@ -42,10 +42,7 @@ export function constRebuiltFull({ highlight: HL, theme = THEME, dept, pill: sho
     return `<circle cx="${x}" cy="${y}" r="${m === 2 ? 26 : 20}" fill="url(#halo)"/><circle cx="${x}" cy="${y}" r="${m === 2 ? 6.5 : 5}" fill="#fff" filter="url(#g2)"/>` +
       `<text x="${x + dx}" y="${y - 16}" text-anchor="${anc}" class="lb">${esc(t)}</text>`
   }).join('')
-  const pill = HL && showPill
-    ? `<g transform="translate(124 ${T.pillY - 4})"><rect width="${HL.length * 17 + 78}" height="48" rx="24" fill="#ffd36b" fill-opacity=".12" stroke="#ffd36b" stroke-width="2"/>
-<path d="M26 12 l3.2 8.6 9 .4 -7 5.6 2.4 8.8 -7.6 -5 -7.6 5 2.4 -8.8 -7 -5.6 9 -.4z" fill="#ffd36b"/><text x="46" y="33" font-size="24" font-weight="800" fill="#ffe9a8" letter-spacing="1">${esc(HL)}</text></g>`
-    : ''
+  const pill = team && showPill ? teamText(310, T.pillY - 4, team, 29, teamScale, accent) : ''
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><style>${fontCss(a)}${LB}.hl{font-weight:800;font-size:28px;fill:#ffd36b;letter-spacing:.5px;filter:url(#ts)}${labelCss(labels)}${glowCss(glow)}</style><defs>
 <radialGradient id="bg" cx="74%" cy="16%" r="105%"><stop offset="0" stop-color="#1f4ea6"/><stop offset=".42" stop-color="#102d68"/><stop offset="1" stop-color="#050f27"/></radialGradient>
 <radialGradient id="bg2" cx="8%" cy="100%" r="60%"><stop offset="0" stop-color="#2a3f9e" stop-opacity=".35"/><stop offset="1" stop-color="#2a3f9e" stop-opacity="0"/></radialGradient>
@@ -61,8 +58,8 @@ ${TS}<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-
 <rect width="1920" height="1080" fill="url(#bg)"/><rect width="1920" height="1080" fill="url(#bg2)"/>
 <path d="M600 160 C900 60 1200 260 1500 140 C1700 60 1900 120 1880 300 C1860 480 1700 560 1640 700" stroke="url(#nb)" stroke-width="150" fill="none" filter="url(#blur)" stroke-linecap="round"/>
 ${STARS}${tw}${E}${N}
-${T.svg}${pill}
 <circle cx="1730" cy="875" r="200" fill="url(#sg)"/><circle cx="1730" cy="875" r="152" fill="none" stroke="#ffd86b" stroke-opacity=".45" stroke-width="2.5"/>
 <image href="${a.seal}" x="1590" y="735" width="280" height="280" filter="url(#ts)"/></svg>`
-  return recolour(svg, theme)
+  // Title and team name go in after recolour, so a picked accent colour is never swapped by the theme maps.
+  return recolour(svg, theme).replace('</svg>', `${T.svg}${pill}</svg>`)
 }

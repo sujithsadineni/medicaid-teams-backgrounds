@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react'
 import { THEMES, type Theme } from '../config/theme'
 
 const swatch = (t: Pick<Theme, 'bg'>) => `radial-gradient(circle at 70% 25%, ${t.bg[0]}, ${t.bg[1]} 55%, ${t.bg[2]})`
 
-export function ThemePicker({ value, custom, onChange, onCustom }: {
+export function ThemePicker({ value, custom, onChange, onCustom, children }: {
   value: Theme; custom: string; onChange: (id: string) => void; onCustom: (hex: string) => void
+  /** Shown to the right of the theme name (the Glow switch). */
+  children?: ReactNode
 }) {
   return (
     <fieldset className="panel">
@@ -21,7 +24,10 @@ export function ThemePicker({ value, custom, onChange, onCustom }: {
           <span className="dot" style={{ background: value.id === 'custom' ? swatch(value) : undefined }} />
         </label>
       </div>
-      <p className="theme-name">{value.id === 'custom' ? `Custom ${custom}` : value.name}</p>
+      <div className="row">
+        <p className="theme-name">{value.id === 'custom' ? `Custom ${custom}` : value.name}</p>
+        {children}
+      </div>
     </fieldset>
   )
 }

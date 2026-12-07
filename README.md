@@ -9,10 +9,11 @@ Everything is drawn as SVG in the browser and turned into a PNG on your device. 
 ## What you can change
 
 - **Design:** three families (Default, Constellation, Neural Network). Gold Constellation is the default.
-- **Your team:** one of 15 systems, or "All of Medicaid IT". Your team's star, lines and name are highlighted.
-- **Layout:** team pill on/off, department name above or below the title, or hidden.
-- **Colours:** five background themes or a custom colour, star colour, glow on/off, which system names show.
-- **Preview:** speaker view or a Teams gallery, with a drawn placeholder person and your name card.
+- **Your team:** one of 15 systems, or "All of Medicaid IT". Every team's star looks the same; your team's name shows under the title.
+- **Team name and side line:** name size slider (75–175%) and colour (purple, white, gold, sky blue or custom) for the name and the line beside the title.
+- **Layout:** team name on/off, department name above or below the title, or hidden.
+- **Background:** five colour themes or a custom colour, glow on/off (off by default), which system names show.
+- **Preview:** speaker view or a Teams gallery with drawn avatars (they blink and breathe; the gallery's speaker ring moves between tiles), and your name card. Motion stops if your device asks for reduced motion.
 
 Every setting is kept in the link, so a link opens exactly what you saw.
 

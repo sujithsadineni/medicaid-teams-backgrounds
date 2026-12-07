@@ -4,7 +4,7 @@
 // exactly how the PNGs were made.
 import { THEME, type Theme } from '../config/theme'
 import { SYSTEMS } from '../config/projects'
-import { esc, glowCss, labelCss, rng, type Assets, type Dept, type RenderOpts } from './shared'
+import { ACCENT, esc, glowCss, teamText, labelCss, rng, type Assets, type Dept, type RenderOpts } from './shared'
 
 const MAPS: Record<string, Record<string, string>> = {
   'midnight-gold': {},
@@ -62,17 +62,17 @@ export function recolour(svg: string, theme: Theme) {
 const CYAN = { '#ffd36b': '#46e6ff', '#ffe08a': '#7ff0ff', '#ffc24d': '#3fc8ff', '#ffb84d': '#3fc8ff', '#ffe9a8': '#c9f8ff', '#fff6d8': '#e9fdff' }
 
 /** Title, department line and accent bar for the v2-style layout. Returns the pill's y as well. */
-export function v2Text(dept: Dept = 'above') {
+export function v2Text(dept: Dept = 'above', accent = ACCENT) {
   const sb = (y: number) => `<text class="sb"><tspan x="124" y="${y}">NC Department of Health</tspan><tspan x="124" y="${y + 30}">and Human Services</tspan></text>`
-  const tt = (y: number) => `<rect x="90" y="${y - 68}" width="6" height="250" rx="3" fill="url(#bar)"/>
+  const tt = (y: number) => `<rect x="90" y="${y - 68}" width="6" height="250" rx="3" fill="${accent}"/>
 <text class="tt" filter="url(#ts)"><tspan x="122" y="${y}">Medicaid</tspan><tspan x="122" y="${y + 74}">Information</tspan><tspan x="122" y="${y + 148}">Technology</tspan></text>`
   if (dept === 'above') return { svg: sb(110) + tt(230), pillY: 414 }
   if (dept === 'below') return { svg: tt(178) + sb(398), pillY: 462 }
   return { svg: tt(178), pillY: 360 }
 }
 
-export function constV2Full({ highlight, theme = THEME, dept, pill: showPill = true, labels, glow }: RenderOpts, a: Assets) {
-  const T = v2Text(dept)
+export function constV2Full({ highlight, theme = THEME, dept, pill: showPill = true, labels, glow, team, teamScale, accent }: RenderOpts, a: Assets) {
+  const T = v2Text(dept, accent)
   const HL = highlight
   const H = HL ? Number(Object.entries(LAB).find(([, v]) => v === HL)?.[0] ?? -1) : -1
   const E: string[] = []
@@ -99,16 +99,12 @@ export function constV2Full({ highlight, theme = THEME, dept, pill: showPill = t
     nodes += `<circle cx="${x}" cy="${y}" r="26" fill="url(#halo)"/><circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#8fdcff" stroke-opacity=".55" stroke-width="1.5"/>` +
       `<circle cx="${x}" cy="${y}" r="7.5" fill="#fff" filter="url(#g2)"/><text x="${x + dx}" y="${y - 16}" text-anchor="${anc}" class="lb">${esc(LAB[i])}</text>`
   })
-  const pill = HL && showPill
-    ? `<g transform="translate(124 ${T.pillY})"><rect width="${HL.length * 24 + 100}" height="64" rx="32" fill="#ffd36b" fill-opacity=".13" stroke="#ffd36b" stroke-width="2.5"/>
-<path d="M34 15 l4.3 11.5 12 .5 -9.4 7.5 3.2 11.8 -10.1 -6.7 -10.1 6.7 3.2 -11.8 -9.4 -7.5 12 -.5z" fill="#ffd36b"/><text x="62" y="44" class="pj">${esc(HL)}</text></g>`
-    : ''
+  const pill = team && showPill ? teamText(310, T.pillY, team, 41, teamScale, accent) : ''
   const css = `${fontCss(a)}
 .lb{font-weight:600;font-size:23px;fill:#fff;letter-spacing:.3px;filter:url(#ts)}
 .tt{font-weight:800;font-size:66px;fill:#fff;letter-spacing:-1px}
 .sb{font-weight:500;font-size:22px;fill:#a9cdf2}
-.hl{font-weight:800;font-size:32px;fill:#ffd36b;letter-spacing:.5px;filter:url(#ts)}
-.pj{font-weight:800;font-size:34px;fill:#ffe9a8;letter-spacing:1px}${labelCss(labels)}${glowCss(glow)}`
+.hl{font-weight:800;font-size:32px;fill:#ffd36b;letter-spacing:.5px;filter:url(#ts)}${labelCss(labels)}${glowCss(glow)}`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><style>${css}</style>
 <defs>
 <radialGradient id="bg" cx="72%" cy="18%" r="100%"><stop offset="0" stop-color="#1f4ea6"/><stop offset=".45" stop-color="#102d68"/><stop offset="1" stop-color="#050f27"/></radialGradient>
@@ -129,11 +125,10 @@ export function constV2Full({ highlight, theme = THEME, dept, pill: showPill = t
 </defs>
 <rect width="1920" height="1080" fill="url(#bg)"/><rect width="1920" height="1080" fill="url(#bg2)"/><rect width="1920" height="1080" fill="url(#neb)"/>
 <path d="M620 150 C900 60 1200 240 1500 130 C1720 60 1900 140 1860 330 C1830 480 1720 560 1650 660" stroke="url(#nb)" stroke-width="160" fill="none" filter="url(#blur)" stroke-linecap="round"/>${FAR}${tw}${E.join('')}${mid}${nodes}
-${T.svg}
-${pill}
 <circle cx="1730" cy="875" r="200" fill="url(#sg)"/>
 <circle cx="1730" cy="875" r="152" fill="none" stroke="#ffd86b" stroke-opacity=".45" stroke-width="2.5"/>
 <image href="${a.seal}" x="1590" y="735" width="280" height="280" filter="url(#ts)"/>
 </svg>`
-  return recolour(svg, theme)
+  // Title and team name go in after recolour, so a picked accent colour is never swapped by the theme maps.
+  return recolour(svg, theme).replace('</svg>', `${T.svg}${pill}</svg>`)
 }
