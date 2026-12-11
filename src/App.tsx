@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'rea
 import { render, type Assets } from './designs'
 import { familyById, familyOfDesign, type Family, type Variant } from './designs/families'
 import { FamilyTabs } from './components/FamilyTabs'
-import { ACCENTS, type Dept, type Labels } from './designs/shared'
+import { ACCENTS, TEAM_GAP, type Dept, type Labels } from './designs/shared'
 import { themeById } from './config/theme'
 import { highlightOf, projectById } from './config/projects'
 import { exportPng, loadAssets, svgUrl } from './render/exportPng'
@@ -30,6 +30,7 @@ export default function App() {
     labels: one<Labels>(params.get('labels'), ['all', 'none'], 'all'),
     glow: params.get('glow') === '1',
     teamScale: Math.min(1.75, Math.max(0.75, Number(params.get('size')) || 1)),
+    teamGap: Math.min(80, Math.max(0, Number(params.get('gap') ?? TEAM_GAP) || 0)),
   }))
   const set = (p: Partial<Settings>) => setS((o) => ({ ...o, ...p }))
   const [themeId, setThemeId] = useState(params.get('theme') ?? 'midnight-gold')
@@ -46,7 +47,7 @@ export default function App() {
   const theme = useDeferredValue(base)
   const accent = s.accent === 'custom' ? s.accentCustom : ACCENTS[s.accent]
   const opts = useMemo(
-    () => ({ highlight: null, team: highlightOf(s.project), theme, dept: s.dept, pill: s.pill, teamScale: s.teamScale, accent, labels: labelsApply ? s.labels : 'all' as const, glow: s.glow }),
+    () => ({ highlight: null, team: highlightOf(s.project), theme, dept: s.dept, pill: s.pill, teamScale: s.teamScale, teamGap: s.teamGap, accent, labels: labelsApply ? s.labels : 'all' as const, glow: s.glow }),
     [theme, s, labelsApply, accent],
   )
 
@@ -67,6 +68,7 @@ export default function App() {
     if (s.labels !== 'all') p.set('labels', s.labels)
     if (s.glow) p.set('glow', '1')
     if (s.teamScale !== 1) p.set('size', String(s.teamScale))
+    if (s.teamGap !== TEAM_GAP) p.set('gap', String(s.teamGap))
     const q = p.toString()
     history.replaceState(null, '', q ? `?${q}` : location.pathname)
   }, [family, variant, s, themeId, custom])

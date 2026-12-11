@@ -7,10 +7,11 @@ export type Labels = 'all' | 'none'
 export const ACCENTS = { purple: '#c4b5fd', white: '#ffffff', gold: '#ffd36b', sky: '#7fdcff' } as const
 export const ACCENT: string = ACCENTS.purple
 
-/** Team name centred under the title. cx = title block centre, top = where the old pill started, base = font size at scale 1. */
-export const teamText = (cx: number, top: number, s: string, base: number, scale = 1, fill = ACCENT) => {
+/** Team name centred under the title. cx = title block centre, top = where the old pill started, base = font size at scale 1, gap = extra space above it (px at 1920 wide). */
+export const TEAM_GAP = 24
+export const teamText = (cx: number, top: number, s: string, base: number, scale = 1, fill = ACCENT, gap = TEAM_GAP) => {
   const fs = Math.round(base * scale)
-  return `<text x="${cx}" y="${top + Math.round(fs * 0.95)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${fill}" letter-spacing="1" filter="url(#ts)">${esc(s)}</text>`
+  return `<text x="${cx}" y="${top + gap + Math.round(fs * 0.95)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${fill}" letter-spacing="1" filter="url(#ts)">${esc(s)}</text>`
 }
 export type RenderOpts = {
   highlight: string | null; theme?: Theme
@@ -18,6 +19,8 @@ export type RenderOpts = {
   team?: string | null
   /** Team name size, 1 = default. */
   teamScale?: number
+  /** Space between the title and the team name, px at 1920 wide. Default TEAM_GAP. */
+  teamGap?: number
   /** Colour of the team name and the title's side line. Default ACCENT. */
   accent?: string
   /** Department line above or below the title, or hidden. Default above (kit §3b). */
@@ -95,8 +98,8 @@ export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 const sb = (x: number, y: number, gap: number) => `<text class="sb"><tspan x="${x}" y="${y}">NC Department of Health</tspan><tspan x="${x}" y="${y + gap}">and Human Services</tspan></text>`
 
-export function chrome(hl: string | null, t: Theme, seal: string, dept: Dept = 'above', scale?: number, accent = ACCENT) {
-  const pill = hl ? teamText(357, dept === 'above' ? 426 : dept === 'below' ? 436 : 366, hl, 40, scale, accent) : ''
+export function chrome(hl: string | null, t: Theme, seal: string, dept: Dept = 'above', scale?: number, accent = ACCENT, gap?: number) {
+  const pill = hl ? teamText(357, dept === 'above' ? 426 : dept === 'below' ? 436 : 366, hl, 40, scale, accent, gap) : ''
   // Title block: department above (kit §3b), below the title, or hidden. Title moves up when the line isn't above it.
   const ty = dept === 'above' ? 224 : 164
   return `${dept === 'above' ? sb(172, 100, 32) : ''}
@@ -169,5 +172,5 @@ text{font-family:InterBG,Inter,sans-serif}
 .hl{font-weight:800;font-size:38px;fill:${C};letter-spacing:.5px;filter:url(#ts)}
 .tt{font-weight:800;font-size:66px;fill:#fff;letter-spacing:-1px}
 .sb{font-weight:600;font-size:25px;fill:${t.dept};letter-spacing:.3px}${labelCss(opts.labels)}${glowCss(opts.glow)}`
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><style>${css}</style><defs>${defs(C, t)}</defs><rect width="1920" height="1080" fill="url(#bg)"/><rect width="1920" height="1080" fill="url(#bg2)"/>${body}${chrome(opts.pill === false ? null : opts.team ?? null, t, a.seal, opts.dept, opts.teamScale, opts.accent)}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><style>${css}</style><defs>${defs(C, t)}</defs><rect width="1920" height="1080" fill="url(#bg)"/><rect width="1920" height="1080" fill="url(#bg2)"/>${body}${chrome(opts.pill === false ? null : opts.team ?? null, t, a.seal, opts.dept, opts.teamScale, opts.accent, opts.teamGap)}</svg>`
 }

@@ -7,7 +7,7 @@ import { ThemePicker } from './ThemePicker'
 import { HowToSteps } from './HowToApply'
 
 export type Accent = keyof typeof ACCENTS | 'custom'
-export type Settings = { project: Project; pill: boolean; dept: Dept; accent: Accent; accentCustom: string; labels: Labels; glow: boolean; teamScale: number }
+export type Settings = { project: Project; pill: boolean; dept: Dept; accent: Accent; accentCustom: string; labels: Labels; glow: boolean; teamScale: number; teamGap: number }
 
 /** Segmented control for a few text options. */
 function Seg<T extends string>({ name, value, options, onChange, disabled }: {
@@ -61,6 +61,14 @@ export function Inspector({ s, set, theme, custom, onTheme, onCustom, labelsAppl
           <input
             id="size" type="range" className="range" min={0.75} max={1.75} step={0.05} value={s.teamScale}
             disabled={neutral || !s.pill} onChange={(e) => set({ teamScale: Number(e.target.value) })}
+          />
+          <div className="row">
+            <label className="row-label" htmlFor="gap">Gap under the title</label>
+            <span className="hint">{s.teamGap}px</span>
+          </div>
+          <input
+            id="gap" type="range" className="range" min={0} max={80} step={4} value={s.teamGap}
+            disabled={neutral || !s.pill} onChange={(e) => set({ teamGap: Number(e.target.value) })}
           />
           <div className="row">
             <span className="row-label" id="accent-l" title={ACCENT_NAME[s.accent]}>Colour</span>

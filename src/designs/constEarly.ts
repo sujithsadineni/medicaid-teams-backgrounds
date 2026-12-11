@@ -23,7 +23,7 @@ const STARS = Array.from({ length: 260 }, () => {
   return `<circle cx="${Math.round(x)}" cy="${Math.round(y)}" r="${rad}" fill="#cfe9ff" opacity="${o.toFixed(2)}"/>`
 }).join('')
 
-export function constRebuiltFull({ highlight: HL, theme = THEME, dept, pill: showPill = true, labels, glow, team, teamScale, accent }: RenderOpts, a: Assets) {
+export function constRebuiltFull({ highlight: HL, theme = THEME, dept, pill: showPill = true, labels, glow, team, teamScale, teamGap, accent }: RenderOpts, a: Assets) {
   const T = v2Text(dept, accent)
   const h = NODES.findIndex((n) => n[0] === HL)
   const tw = ([[760, 40], [1330, 280], [1880, 250], [1480, 470], [1610, 30], [905, 290]] as const)
@@ -42,7 +42,7 @@ export function constRebuiltFull({ highlight: HL, theme = THEME, dept, pill: sho
     return `<circle cx="${x}" cy="${y}" r="${m === 2 ? 26 : 20}" fill="url(#halo)"/><circle cx="${x}" cy="${y}" r="${m === 2 ? 6.5 : 5}" fill="#fff" filter="url(#g2)"/>` +
       `<text x="${x + dx}" y="${y - 16}" text-anchor="${anc}" class="lb">${esc(t)}</text>`
   }).join('')
-  const pill = team && showPill ? teamText(310, T.pillY - 4, team, 29, teamScale, accent) : ''
+  const pill = team && showPill ? teamText(310, T.pillY - 4, team, 29, teamScale, accent, teamGap) : ''
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><style>${fontCss(a)}${LB}.hl{font-weight:800;font-size:28px;fill:#ffd36b;letter-spacing:.5px;filter:url(#ts)}${labelCss(labels)}${glowCss(glow)}</style><defs>
 <radialGradient id="bg" cx="74%" cy="16%" r="105%"><stop offset="0" stop-color="#1f4ea6"/><stop offset=".42" stop-color="#102d68"/><stop offset="1" stop-color="#050f27"/></radialGradient>
 <radialGradient id="bg2" cx="8%" cy="100%" r="60%"><stop offset="0" stop-color="#2a3f9e" stop-opacity=".35"/><stop offset="1" stop-color="#2a3f9e" stop-opacity="0"/></radialGradient>

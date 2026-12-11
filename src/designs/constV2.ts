@@ -71,7 +71,7 @@ export function v2Text(dept: Dept = 'above', accent = ACCENT) {
   return { svg: tt(178), pillY: 360 }
 }
 
-export function constV2Full({ highlight, theme = THEME, dept, pill: showPill = true, labels, glow, team, teamScale, accent }: RenderOpts, a: Assets) {
+export function constV2Full({ highlight, theme = THEME, dept, pill: showPill = true, labels, glow, team, teamScale, teamGap, accent }: RenderOpts, a: Assets) {
   const T = v2Text(dept, accent)
   const HL = highlight
   const H = HL ? Number(Object.entries(LAB).find(([, v]) => v === HL)?.[0] ?? -1) : -1
@@ -99,7 +99,7 @@ export function constV2Full({ highlight, theme = THEME, dept, pill: showPill = t
     nodes += `<circle cx="${x}" cy="${y}" r="26" fill="url(#halo)"/><circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#8fdcff" stroke-opacity=".55" stroke-width="1.5"/>` +
       `<circle cx="${x}" cy="${y}" r="7.5" fill="#fff" filter="url(#g2)"/><text x="${x + dx}" y="${y - 16}" text-anchor="${anc}" class="lb">${esc(LAB[i])}</text>`
   })
-  const pill = team && showPill ? teamText(310, T.pillY, team, 41, teamScale, accent) : ''
+  const pill = team && showPill ? teamText(310, T.pillY, team, 41, teamScale, accent, teamGap) : ''
   const css = `${fontCss(a)}
 .lb{font-weight:600;font-size:23px;fill:#fff;letter-spacing:.3px;filter:url(#ts)}
 .tt{font-weight:800;font-size:66px;fill:#fff;letter-spacing:-1px}
